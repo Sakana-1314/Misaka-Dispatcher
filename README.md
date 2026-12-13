@@ -78,6 +78,7 @@ npx wrangler secret put WEBHOOK_SECRET    # 与 App 的 webhook secret 一致
 | `APP_PRIVATE_KEY` | Secret | App 私钥（原始 PEM） |
 | `REPO_MAP` | Secret | `{"<key>":"owner/private-repo"}`，仅手动派发兜底；webhook 事件由负载自带仓库名 |
 | `TENCENT_REGISTRY_USERNAME` / `TENCENT_REGISTRY_PASSWORD` | Secret | 腾讯云镜像仓库共享凭据，所有项目复用；环境级同名 secret 可覆盖 |
+| `APIFOX_TOKEN` | Secret | Apifox 同步令牌，所有项目复用；环境级同名 secret 可覆盖 |
 
 判断标准：密码、私钥、令牌放 Secret；App ID、站点地址、镜像地址等非凭证配置放 Variable；仓库名不落盘，随 webhook 事件传递。
 
@@ -87,7 +88,6 @@ npx wrangler secret put WEBHOOK_SECRET    # 与 App 的 webhook secret 一致
 | --- | --- | --- |
 | `MINIPROGRAM_PRIVATE_KEY` | Secret | 小程序上传密钥 |
 | `ZIP_PASSWORD` | Secret | 代码包加密口令 |
-| `APIFOX_TOKEN` | Secret | Apifox 同步令牌 |
 | `CX_TEACHER` / `CX_STUDENT` | Secret | 学习通测试账号 |
 | `PUBLISH` | Secret | 发布脚本内容 |
 | `BASE_URL` | Variable | 站点基地址 |
