@@ -66,7 +66,7 @@ npx wrangler secret put WEBHOOK_SECRET    # 与 App 的 webhook secret 一致
 }
 ```
 
-部署由 **Cloudflare Workers Builds** 负责：Dashboard → Workers & Pages → 该 Worker → 设置 → 构建 → 连接 Git 存储库，仓库 `Sakana-1314/Misaka-Dispatcher`、分支 `main`、部署命令 `cd worker && npx wrangler deploy`。push 即自动部署，GitHub 侧不存任何 Cloudflare 凭据。
+部署由 **GitHub Actions** 负责：push 到 `main` 自动运行 `.github/workflows/deploy.yml`（`cd worker && npm ci && npx wrangler deploy`），也可在 Actions 页面手动 `workflow_dispatch`。需要仓库 secret `CLOUDFLARE_API_TOKEN` 与 variable `CLOUDFLARE_ACCOUNT_ID`。
 
 公开仓库需要的 Secrets / Variables：
 
@@ -79,6 +79,8 @@ npx wrangler secret put WEBHOOK_SECRET    # 与 App 的 webhook secret 一致
 | `REPO_MAP` | Secret | `{"<key>":"owner/private-repo"}`，仅手动派发兜底；webhook 事件由负载自带仓库名 |
 | `TENCENT_REGISTRY_USERNAME` / `TENCENT_REGISTRY_PASSWORD` | Secret | 腾讯云镜像仓库共享凭据，所有项目复用；环境级同名 secret 可覆盖 |
 | `APIFOX_TOKEN` | Secret | Apifox 同步令牌，所有项目复用；环境级同名 secret 可覆盖 |
+| `CLOUDFLARE_API_TOKEN` | Secret | GitHub Actions 部署 Worker 用的 Cloudflare API 令牌 |
+| `CLOUDFLARE_ACCOUNT_ID` | Variable | Cloudflare 账号 ID |
 
 判断标准：密码、私钥、令牌放 Secret；App ID、站点地址、镜像地址等非凭证配置放 Variable；仓库名不落盘，随 webhook 事件传递。
 
