@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
 """轮询补发任务。
 
-Worker 不可用（或尚未部署）时的兜底：按 ROUTES_VAR 里带 poll=true 的项目，
-检查 open PR 与指定分支 HEAD 的 dispatcher 状态，缺失时用 repository_dispatch 补发。
-状态一旦写入（pending/success/failure）就不再补发，避免重复执行。
+Worker 不可用（或尚未部署）时的兜底：按仓库变量 ROUTES_VAR（明文 Variable）里带
+poll=true 的项目，检查 open PR 与指定分支 HEAD 的 dispatcher 状态，缺失时用
+repository_dispatch 补发。状态一旦写入（pending/success/failure）就不再补发，避免重复执行。
 """
 import json
 import os
 import subprocess
 import sys
-import tomllib
 
-ROUTES_FILE = "worker/wrangler.toml"
 TARGET = os.environ["TARGET_REPO"]
 TOKEN = os.environ["GH_TOKEN"]
 
@@ -35,9 +33,13 @@ def api(path: str, method: str = "GET", body: dict | None = None) -> str:
 
 
 def load_routes() -> dict:
-    with open(ROUTES_FILE, "rb") as f:
-        cfg = tomllib.load(f)
-    return json.loads(cfg.get("vars", {}).get("ROUTES_VAR", "{}"))
+    raw = os.environ.get("ROUTES_VAR", "").strip()
+    if not raw:
+        raise RuntimeError("缺少仓库变量 ROUTES_VAR（Settings → Secrets and variables → Actions → Variables）")
+    routes = json.loads(raw)
+    if not isinstance(routes, dict):
+        raise RuntimeError("ROUTES_VAR 必须是 JSON 对象")
+    return routes
 
 
 def repo_map() -> dict[str, str]:

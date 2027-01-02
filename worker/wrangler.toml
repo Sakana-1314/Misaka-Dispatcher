@@ -7,9 +7,10 @@ workers_dev = false
 [vars]
 TARGET_REPO = "Sakana-1314/Misaka-Dispatcher"
 GITHUB_APP_ID = "6150708"
-# 仓库内路由（公开变量）：与 ROUTES secret 合并，ROUTES 优先；新增项目只改这里，
-# 不涉及任何密钥。键为仓库数字 ID，值里的 key 只用于选择 environment 与状态名。
-ROUTES_VAR = '{"1340614190":{"key":"ipip-star","poll":true,"events":{"push":["push-image"],"push_branches":["main"],"pull_request":["pr-python","pr-golang","pr-frontend","pr-image"],"pull_request_actions":["opened","synchronize","reopened"]}},"1482049114":{"key":"ipip-quiz","poll":true,"events":{"push":["push-image"],"push_branches":["v2"],"pull_request":["pr-residue","pr-backend","pr-frontend"],"pull_request_actions":["opened","synchronize","reopened"]}},"1494769927":{"key":"vehicle-manager","events":{"push":["push-image"],"push_branches":["next"],"pull_request":["pr-backend","pr-frontend","pr-image"],"pull_request_actions":["opened","synchronize","reopened"]}},"1495708246":{"key":"hxni-manager","poll":true,"events":{"push":["test","docker-build"],"push_branches":["main"],"pull_request":["test"],"pull_request_actions":["opened","synchronize","reopened"]}},"1507149664":{"key":"study-lite","poll":true,"events":{"push":["test","upload-miniprogram"],"push_branches":["main"],"pull_request":["test"],"pull_request_actions":["opened","synchronize","reopened"]}}}'
+
+# 路由表 ROUTES_VAR 不放在仓库里：它是 GitHub 仓库变量（Variable，明文，不是 Secret），
+# 由 deploy.yml 在部署时通过 `wrangler deploy --var ROUTES_VAR:...` 注入；poll.yml 也读同一个变量。
+# 与旧的 ROUTES secret 合并时 ROUTES 优先；键为仓库数字 ID，key 只用于选择 environment 与状态名。
 
 [observability]
 enabled = true

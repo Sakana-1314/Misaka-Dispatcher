@@ -50,7 +50,13 @@ npx wrangler secret put APP_PRIVATE_KEY   # 单行 base64 的私钥
 npx wrangler secret put WEBHOOK_SECRET    # 与 App 的 webhook secret 一致
 ```
 
-路由表放 `[vars]` 的 `ROUTES_VAR`（公开变量，按仓库数字 ID，`gh api repos/owner/repo --jq .id`）；旧的 `ROUTES` secret 仍会合并，secret 优先，便于逐项目迁移：
+路由表放在 GitHub 仓库变量 `ROUTES_VAR`（**Variable，明文，不是 Secret**；Settings → Secrets and variables → Actions → Variables；按仓库数字 ID，`gh api repos/owner/repo --jq .id`），**不放在仓库文件里**。`deploy.yml` 通过 `npx wrangler deploy --var "ROUTES_VAR:$ROUTES_VAR"` 注入 Worker，`poll.yml` 也从同一个变量读取，两边始终一致：
+
+```bash
+gh variable set ROUTES_VAR --repo Sakana-1314/Misaka-Dispatcher --body '<上面的 JSON>'
+```
+
+旧的 `ROUTES` secret 仍会合并，secret 优先，便于逐项目迁移：
 
 ```json
 {
@@ -66,7 +72,7 @@ npx wrangler secret put WEBHOOK_SECRET    # 与 App 的 webhook secret 一致
 }
 ```
 
-部署由 **GitHub Actions** 负责：push 到 `main` 自动运行 `.github/workflows/deploy.yml`（`cd worker && npm ci && npx wrangler deploy`），也可在 Actions 页面手动 `workflow_dispatch`。需要仓库 secret `CLOUDFLARE_API_TOKEN` 与 variable `CLOUDFLARE_ACCOUNT_ID`。
+部署由 **GitHub Actions** 负责：push 到 `main` 自动运行 `.github/workflows/deploy.yml`（`cd worker && npm ci && npx wrangler deploy --var ROUTES_VAR:...`），也可在 Actions 页面手动 `workflow_dispatch`。需要仓库 secret `CLOUDFLARE_API_TOKEN` 与 variable `CLOUDFLARE_ACCOUNT_ID`、`ROUTES_VAR`。
 
 公开仓库需要的 Secrets / Variables：
 
@@ -81,6 +87,7 @@ npx wrangler secret put WEBHOOK_SECRET    # 与 App 的 webhook secret 一致
 | `APIFOX_TOKEN` | Secret | Apifox 同步令牌，所有项目复用；环境级同名 secret 可覆盖 |
 | `CLOUDFLARE_API_TOKEN` | Secret | GitHub Actions 部署 Worker 用的 Cloudflare API 令牌 |
 | `CLOUDFLARE_ACCOUNT_ID` | Variable | Cloudflare 账号 ID |
+| `ROUTES_VAR` | Variable | 路由表 JSON（明文，按仓库数字 ID；部署时注入 Worker，轮询工作流也读它） |
 
 判断标准：密码、私钥、令牌放 Secret；App ID、站点地址、镜像地址等非凭证配置放 Variable；仓库名不落盘，随 webhook 事件传递。
 
@@ -98,7 +105,7 @@ npx wrangler secret put WEBHOOK_SECRET    # 与 App 的 webhook secret 一致
 
 镜像地址这类项目配置直接写在私有仓库的 `.github/tasks/<task>.sh` 里，由私有仓库自己维护，执行仓库不存。
 
-新增项目 = 建一个同名 environment（只放项目密钥；没有可留空）+ 在 `ROUTES_VAR` 里加一条；私有仓库名由 webhook 负载带入，不需要写进 `REPO_MAP`。新增变量 = 在对应 environment 里加，再到工作流的 `env:` 列表里加一行。
+新增项目 = 建一个同名 environment（只放项目密钥；没有可留空）+ 在 GitHub 仓库变量 `ROUTES_VAR` 里加一条（改完重跑一次 deploy 工作流生效）；私有仓库名由 webhook 负载带入，不需要写进 `REPO_MAP`。新增变量 = 在对应 environment 里加，再到工作流的 `env:` 列表里加一行。
 
 定时任务用 `[triggers] crons` 加 `CRON_ROUTES`（`[{"cron":"0 22 * * *","key":"demo","task":"cleanup"}]`），定时任务 checkout 默认分支。
 
@@ -108,6 +115,6 @@ npx wrangler secret put WEBHOOK_SECRET    # 与 App 的 webhook secret 一致
 
 ## 轮询兜底
 
-`poll.yml` 每 5 分钟检查 `ROUTES_VAR` 里带 `poll: true` 的项目：列出 open PR 与 `push_branches` 的 HEAD，若某个任务还没有 `dispatcher/<task>` 状态，就用 `repository_dispatch` 补发（仓库名取自 App 安装仓库列表并 mask）。Worker 不可用或尚未部署时也能让 CI 自动跑起来；已经写入状态（pending/success/failure）的任务不会重复补发。Worker 正常后可用仓库变量 `POLL_ENABLED=false` 关闭。
+`poll.yml` 每 5 分钟检查仓库变量 `ROUTES_VAR` 里带 `poll: true` 的项目：列出 open PR 与 `push_branches` 的 HEAD，若某个任务还没有 `dispatcher/<task>` 状态，就用 `repository_dispatch` 补发（仓库名取自 App 安装仓库列表并 mask）。Worker 不可用或尚未部署时也能让 CI 自动跑起来；已经写入状态（pending/success/failure）的任务不会重复补发。Worker 正常后可用仓库变量 `POLL_ENABLED=false` 关闭。
 
 GitHub 自带的 schedule 可能延迟或丢触发，实际用外部定时器兜底：服务器 cron 每 5 分钟用 App installation token 发 `repository_dispatch`（`event_type: poll`）触发同一个工作流。

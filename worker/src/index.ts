@@ -22,7 +22,7 @@ export interface Env {
   WEBHOOK_SECRET: string;
   /** 路由表 JSON：{"<仓库数字ID>":{"key":"demo","events":{...}}} */
   ROUTES: string;
-  /** 仓库内路由（公开变量）：与 ROUTES 合并，新增项目不必改 secret */
+  /** 仓库变量 ROUTES_VAR（GitHub Variable，明文；部署时 --var 注入）：与 ROUTES 合并，新增项目不必改 secret */
   ROUTES_VAR?: string;
   /** 定时任务 JSON：[{"cron":"0 22 * * *","key":"demo","task":"cleanup"}] */
   CRON_ROUTES?: string;

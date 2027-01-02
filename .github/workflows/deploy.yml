@@ -4,6 +4,7 @@ name: deploy
 # 需要的仓库配置：
 #   Secret   CLOUDFLARE_API_TOKEN
 #   Variable CLOUDFLARE_ACCOUNT_ID
+#   Variable ROUTES_VAR（明文路由表 JSON，部署时注入 Worker）
 
 on:
   push:
@@ -40,6 +41,13 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          ROUTES_VAR: ${{ vars.ROUTES_VAR }}
         run: |
           npm ci --no-audit --no-fund
-          npx wrangler deploy
+          if [[ -z "${ROUTES_VAR:-}" ]]; then
+            echo "::error::缺少仓库变量 ROUTES_VAR（Settings → Secrets and variables → Actions → Variables）"
+            exit 1
+          fi
+          node -e 'const r = JSON.parse(process.env.ROUTES_VAR); if (!r || typeof r !== "object" || Array.isArray(r)) process.exit(1)' \
+            || { echo "::error::ROUTES_VAR 不是合法的 JSON 对象"; exit 1; }
+          npx wrangler deploy --var "ROUTES_VAR:$ROUTES_VAR"
